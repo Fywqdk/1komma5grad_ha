@@ -112,3 +112,13 @@ De beregnede kWh-sensorer tæller kun mens Home Assistant kører, og afviger lid
   efter `rest`).
 - Det er et uofficielt API. 1KOMMA5° kan lukke det, særligt når din konto bliver flyttet til den nye platform.
   Så skifter du til BirknerAlex' eller mrebbert's integration.
+
+## Licens
+
+Dette repository er udgivet under [MIT-licensen](LICENSE).
+
+Det oprindelige repository, [derlangemarkus/1komma5grad_ha](https://github.com/derlangemarkus/1komma5grad_ha), blev
+udgivet uden en licensfil. Dets README opfordrer andre til at bygge videre på det ("Please feel free to improve my
+tiny little workaround hack ... or a pull request"). Denne fork er MIT-licenseret under antagelse af, at det
+oprindelige arbejde er delt som open source i den ånd. Den oprindelige `1komma5grad.yaml` er stadig
+@derlangemarkus' arbejde. Er du den oprindelige forfatter og uenig, så opret et issue.

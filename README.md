@@ -134,3 +134,17 @@ sensor names. It is kept for reference; new installs should use `1komma5_gridx.y
 Not affiliated with or endorsed by 1KOMMA5° or gridX. It uses an undocumented API that may change or be shut down
 without notice, especially once your account is moved to the new platform (then switch to one of the integrations
 above). No warranty, no liability: use at your own risk.
+
+## License
+
+This repository is released under the [MIT License](LICENSE).
+
+The original repository, [derlangemarkus/1komma5grad_ha](https://github.com/derlangemarkus/1komma5grad_ha), was
+published without a license file. Its README invites others to build on it:
+
+> Please feel free to improve my tiny little workaround hack. Maybe by writing a HACS integration (I would be happy
+> if I can assist) or a pull request.
+
+This fork is licensed as MIT on the assumption that the original work was shared as open source in that spirit.
+The original `1komma5grad.yaml` remains the work of @derlangemarkus. If you are the original author and disagree
+with this, please open an issue and it will be sorted out.
