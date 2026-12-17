@@ -3,13 +3,16 @@
 Gælder hvis du logger ind på **my.1komma5.io** eller **1komma5.gridx.de** og ikke kan bruge den nye Heartbeat-app
 eller `auth.1komma5grad.com`.
 
-## Hvad de tre repositories kan
+> Videreudvikling af [derlangemarkus/1komma5grad_ha](https://github.com/derlangemarkus/1komma5grad_ha), som er
+> arkiveret. English: [README.md](README.md)
+
+## Hvilken løsning skal jeg bruge?
 
 | Repository | Login | Virker med gammel gridX-konto? |
 |---|---|---|
 | [BirknerAlex/ha-1komma5grad](https://github.com/BirknerAlex/ha-1komma5grad) | `auth.1komma5grad.com` (ny Heartbeat-API) | Nej. README'en siger selv at man skal bruge derlangemarkus' løsning, hvis man logger ind på my.1komma5.io |
 | [mrebbert/1komma5-ha](https://github.com/mrebbert/1komma5-ha) | OAuth2 PKCE mod `auth.1komma5grad.com` | Nej. Deres FAQ siger at konti der kun logger ind via my.1komma5.io ikke understøttes, også selvom anlægget kører på gridX |
-| [derlangemarkus/1komma5grad_ha](https://github.com/derlangemarkus/1komma5grad_ha) | `gridx.eu.auth0.com` (gridX' egen Auth0) + `api.gridx.de` | **Ja.** Det er den gamle platform |
+| [derlangemarkus/1komma5grad_ha](https://github.com/derlangemarkus/1komma5grad_ha) | `gridx.eu.auth0.com` (gridX' egen Auth0) + `api.gridx.de` | **Ja**, men arkiveret. Dette repository er videreudviklingen |
 
 Løsningen er derfor derlangemarkus' REST-metode. Den logger ind med samme e-mail og adgangskode som på
 my.1komma5.io, mod gridX' login-server:
@@ -25,7 +28,7 @@ login-metode og endpoints, bare med en anden realm. Det bekræfter at metoden st
 Pakken her er derlangemarkus' YAML, forbedret:
 
 - E-mail, adgangskode og system-id ligger i `secrets.yaml` i stedet for i selve filen
-  (derlangemarkus skriver at han ikke fandt en måde; det gør man ved at lægge hele payload'en i én secret)
+  (derlangemarkus havde ikke fundet en måde; det gør man ved at lægge hele payload'en i én secret)
 - Token-sensoren viser ikke en bid af token som tilstand
 - Sensorer bliver *unavailable* når API'et ikke svarer, i stedet for at vise 0 W (som ellers ødelægger statistik)
 - kWh-sensorer til Energi-dashboardet: netmålerens tællerværk (hvis anlægget leverer det) og Riemann-integraler

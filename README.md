@@ -1,60 +1,136 @@
-# How to integrate 1komma5grad Heartbeat into Home Assistant
+# 1KOMMA5° (legacy gridX platform) in Home Assistant
 
-> **Dansk:** Forbedret pakke med secrets.yaml, kWh-sensorer og login-test: se [README.da.md](README.da.md).
+> **Continuation of [derlangemarkus/1komma5grad_ha](https://github.com/derlangemarkus/1komma5grad_ha)**, which has
+> been archived. The original idea, login method and sensor templates are by
+> [@derlangemarkus](https://github.com/derlangemarkus). This fork keeps the project going and extends it.
+>
+> 🇩🇰 Dansk vejledning: [README.da.md](README.da.md)
 
-This guide will show you how to integrate 1komma5grad Heartbeat into Home Assistant. It is not a full integration, but a configuration workaround to get the data into Home Assistant. Just follow the steps to create a RESTful sensor in Home Assistant that reads the data from the 1komma5grad Heartbeat API.
+Get live data from a 1KOMMA5° system into Home Assistant when your account is still on the **old gridX platform**:
+the one you sign in to at **my.1komma5.io** or **1komma5.gridx.de**.
 
-Please note that this guide is not officially supported by 1komma5grad. It is a workaround that might break if the API changes.
+This is not a custom integration but a Home Assistant *package* of RESTful sensors. No HACS needed.
 
-## No guarantee
-**I accept absolutely no liability for damage to your Home Assistant or Heartbeat. Everything you do, you do at your own risk!**
+## Which solution do I need?
 
-## Step 1: Find out your system ID
+| You sign in at / with | Use |
+|---|---|
+| my.1komma5.io, 1komma5.gridx.de or the old app | **this repository** |
+| The new *1KOMMA5° Heartbeat* app (`auth.1komma5grad.com`) | [BirknerAlex/ha-1komma5grad](https://github.com/BirknerAlex/ha-1komma5grad) or [mrebbert/1komma5-ha](https://github.com/mrebbert/1komma5-ha) |
 
-You will need a browser that can display requests in its developer console. I recommend using Google Chrome. Right click and select "Inspect" to open the developer console. Go to the [1komma5grad Heartbeat website](https://my.1komma5.io/) and log in. Open the developer console and go to the "Network" tab. Reload the page and look for a request to a request similar to `https://api.gridx.de/systems/xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx/live` or  `https://api.gridx.de/systems/xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx/weather`. 
+Both of those integrations sign in only through `auth.1komma5grad.com` and state that accounts still on
+my.1komma5.io are not supported. This package signs in to gridX's own Auth0 tenant instead.
 
-The `xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx` is your system ID. Please remember it for the next steps.
+## What changed compared to the original
 
-## Step 2: Create RESTful sensors in Home Assistant
+- Username, password and system ID live in `secrets.yaml`, not in the package file
+- The token sensor no longer shows part of the token as its state
+- Sensors become *unavailable* when the API does not answer, instead of reporting 0 W and spoiling statistics
+- Energy (kWh) sensors for the Energy dashboard: the grid meter readings (if your system reports them) plus
+  integrals of production, grid import/export and battery charge/discharge
+- Self-sufficiency sensor
+- `test_login.py` checks your login and prints your system ID and a live response, no browser developer tools needed
+- Token refreshed every 30 minutes instead of every hour
 
-### Create an integration directory (if you don't have one already)
-Please open a text editor (e.g. [Visual Studio Code](https://community.home-assistant.io/t/home-assistant-community-add-on-visual-studio-code/107863)) and create a new directory in your Home Assistant configuration directory. You can name it `integrations` or whatever you like.
+Sensor names are Danish (e.g. *Produktion*, *Net køb*, *Batteri ladetilstand*). Rename them in the YAML or in the
+Home Assistant UI if you like.
 
-### Copy the 1komma5grad config file
-Put the  1komma5grad config file ([1komma5grad.yaml](1komma5grad.yaml)) into the directory you just created.
+## How it works
 
-### Adjust your credentials
-In 1komma5grad.yaml you will find lines for your username and password. Fill in these values for `PUT_IN_YOUR_USERNAME_HERE` and `PUT_IN_YOUR_PASSWORD_HERE`. 
+1. `POST https://gridx.eu.auth0.com/oauth/token` with the password-realm grant, realm
+   `1komma5grad-authentication-db` and audience `my.gridx`, using your my.1komma5.io e-mail and password
+2. `GET https://api.gridx.de/systems/<system-id>/live` with `Authorization: Bearer <id_token>`
 
-Unfortunately I did not find a way to include these values from an outsourced secret.yaml. Just let me knew if you know a solution.
+The same gridX platform and login method are used by E.ON Home (see the `gridx-connector` package on PyPI),
+with a different realm.
 
-### Adjust your system ID 
-In the 1komma5grad.yaml there is an API request in the RESTful sensor. Please insert your system ID from the step above at `PUT_IN_YOUR_SYSTEM_ID_HERE`.
+## Installation
 
-### Add the 1komma5grad sensor to your configuration.yaml
-Add the following lines to your `configuration.yaml`:
+### 1. Test your login and find your system ID
 
-```yaml
-homeassistant:
-  packages: !include_dir_named integrations
+On your own computer (Python 3.8+, no extra packages):
 
+```bash
+python3 test_login.py you@example.com
 ```
 
-## Step 3: Restart Home Assistant
+It asks for your password (not echoed, not stored), signs in, lists your **system ID(s)** and prints a live
+response so you can see which fields your system reports.
 
-Restart your Home Assistant. It is strongly recommended to check the YAML configuration in the Developer Tool section first.
+If `/systems` returns 401 with `id_token` but 200 with `access_token`, change `id_token` to `access_token` in the
+`Authorization` header in `1komma5_gridx.yaml`.
 
-## Step 4: Check the new entities
+You can also find the system ID in the browser: sign in at my.1komma5.io, open the developer tools (F12) →
+Network, reload, and look for a request to `https://api.gridx.de/systems/<system-id>/live`.
 
-First of all there should be an entity called "1komma5grad API Token". This is just an entity for internal use. The value of the entity should be some cryptic characters and numbers. Please keep this value secret!
+### 2. Add the package
 
-Furthermore, you will find some entities which names start with "1komma5grad". Their names are in German. You can rename them in the 1komma5grad.yaml or you can give them another name in Home Assistant. 
+1. Enable packages in `configuration.yaml` (skip if you already have this):
 
-I you like you can add some helpers e.g. to convert the power measured in Watt in energy measured in kWh by using an [integral helper](https://www.home-assistant.io/integrations/integration/).
+   ```yaml
+   homeassistant:
+     packages: !include_dir_named packages
+   ```
 
-## Further things to mention
-- As said there is neither a guarantee nor liability!
-- There is even no support. Good luck!
-- Since I do not have a wallbox or heat pump I will not invest time to add further sensors.
-- Please feel free to improve my tiny little workaround hack. Maybe by writing a HACS integration (I would be happy if I can assist) or a pull request.
-- **Have fun!**
+2. Copy [`1komma5_gridx.yaml`](1komma5_gridx.yaml) to `<config>/packages/1komma5_gridx.yaml`.
+3. Copy the two entries from [`secrets.example.yaml`](secrets.example.yaml) into your `<config>/secrets.yaml` and
+   fill in e-mail, password and system ID. The login payload is one JSON string: if your password contains `"` or
+   `\`, write them as `\"` and `\\`.
+4. Recommended: keep the token out of the database by adding this to `configuration.yaml`:
+
+   ```yaml
+   recorder:
+     exclude:
+       entities:
+         - sensor.1komma5_api_token
+   ```
+
+5. Developer tools → YAML → *Check configuration*, then restart Home Assistant.
+
+## Entities
+
+| Entity | Content |
+|---|---|
+| `sensor.1komma5_api_token` | Internal. State = seconds until expiry, token in attributes |
+| `sensor.1komma5_produktion` | PV production, W |
+| `sensor.1komma5_husforbrug` | House consumption, W |
+| `sensor.1komma5_direkte_forbrug` | Direct consumption from PV, W |
+| `sensor.1komma5_net` | Grid, W (+ import / − export) |
+| `sensor.1komma5_net_kob` / `sensor.1komma5_net_salg` | Grid import / export, W |
+| `sensor.1komma5_batteri` | Battery, W (+ charging / − discharging) |
+| `sensor.1komma5_batteri_opladning` / `sensor.1komma5_batteri_afladning` | Battery charge / discharge, W |
+| `sensor.1komma5_batteri_ladetilstand` | Battery state of charge, % |
+| `sensor.1komma5_selvforsyningsgrad` | Self-sufficiency, % |
+| `sensor.1komma5_net_kobt_energi_maler` / `sensor.1komma5_net_solgt_energi_maler` | Grid meter readings, kWh (only if your system reports `gridMeterReadingPositive/Negative`) |
+| `sensor.1komma5_produktion_energi`, `..._net_kob_energi`, `..._net_salg_energi`, `..._batteri_opladning_energi`, `..._batteri_afladning_energi` | Energy, kWh, integrated from power |
+
+### Energy dashboard
+
+- **Grid**: the meter sensors (`..._energi_maler`) if they have a value, otherwise *1komma5 Net køb energi* and
+  *1komma5 Net salg energi*
+- **Solar**: *1komma5 Produktion energi*
+- **Battery**: *1komma5 Batteri opladning energi* (in) and *1komma5 Batteri afladning energi* (out)
+
+The integrated kWh sensors only count while Home Assistant is running and will differ slightly from 1KOMMA5°'s own
+figures.
+
+## Troubleshooting
+
+- **`sensor.1komma5_api_token` is *unknown***: login fails. Run `test_login.py`, and check Settings → System →
+  Logs for `rest`.
+- **Signs look wrong**: compare with the live response from `test_login.py`. If `battery.power` is positive while
+  the battery is *charging*, swap the signs in the three battery sensors.
+- **`grid` is an object, not a number**: your system is on a newer API version. Please open an issue with the live
+  response (remove your system ID).
+- **Heat pump or wallbox missing**: not covered yet, as not every system reports them. Pull requests welcome.
+
+## Legacy file
+
+[`1komma5grad.yaml`](1komma5grad.yaml) is the original package by @derlangemarkus, with credentials inline and German
+sensor names. It is kept for reference; new installs should use `1komma5_gridx.yaml`.
+
+## Disclaimer
+
+Not affiliated with or endorsed by 1KOMMA5° or gridX. It uses an undocumented API that may change or be shut down
+without notice, especially once your account is moved to the new platform (then switch to one of the integrations
+above). No warranty, no liability: use at your own risk.
