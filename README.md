@@ -1,5 +1,7 @@
 # How to integrate 1komma5grad Heartbeat into Home Assistant
 
+> **Dansk:** Forbedret pakke med secrets.yaml, kWh-sensorer og login-test: se [README.da.md](README.da.md).
+
 This guide will show you how to integrate 1komma5grad Heartbeat into Home Assistant. It is not a full integration, but a configuration workaround to get the data into Home Assistant. Just follow the steps to create a RESTful sensor in Home Assistant that reads the data from the 1komma5grad Heartbeat API.
 
 Please note that this guide is not officially supported by 1komma5grad. It is a workaround that might break if the API changes.
