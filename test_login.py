@@ -3,7 +3,7 @@
 
 Run on your own computer (Python 3.8+, no extra packages):
 
-    python3 test_login.py din@email.dk
+    python3 test_login.py you@example.com
 
 The password is asked for and not echoed. Nothing is stored.
 After a successful login it prints the two lines for secrets.yaml, with the
@@ -60,15 +60,15 @@ def print_secrets(payload, system_id):
 
 def main():
     user = sys.argv[1] if len(sys.argv) > 1 else input("E-mail: ")
-    password = getpass.getpass("Adgangskode: ")
+    password = getpass.getpass("Password: ")
 
     payload = dict(LOGIN, username=user, password=password)
     status, token = call(TOKEN_URL, payload)
     if status != 200:
-        print(f"Login fejlede (HTTP {status}): {token}")
-        print("Er det samme e-mail/adgangskode som på my.1komma5.io?")
+        print(f"Login failed (HTTP {status}): {token}")
+        print("Is it the same e-mail and password you use at my.1komma5.io?")
         sys.exit(1)
-    print(f"Login OK. Token udløber om {token.get('expires_in')} sekunder.")
+    print(f"Login OK. Token expires in {token.get('expires_in')} seconds.")
 
     first_system = None
     for kind in ("id_token", "access_token"):
@@ -76,17 +76,17 @@ def main():
         if not bearer:
             continue
         status, systems = call(API + "/systems", token=bearer)
-        print(f"\nGET /systems med {kind}: HTTP {status}")
+        print(f"\nGET /systems with {kind}: HTTP {status}")
         if status != 200:
             continue
         for system in systems if isinstance(systems, list) else []:
             sid = system.get("id")
             first_system = first_system or sid
-            print(f"  System-id: {sid}  navn: {system.get('name')}")
+            print(f"  System ID: {sid}  name: {system.get('name')}")
             status, live = call(f"{API}/systems/{sid}/live", token=bearer)
             print(f"  GET /systems/{sid}/live: HTTP {status}")
             print(json.dumps(live, indent=2, ensure_ascii=False)[:3000])
-        print(f"\nBrug '{kind}' i Authorization-headeren (pakken bruger id_token som standard).")
+        print(f"\nUse '{kind}' in the Authorization header (the package uses id_token by default).")
         break
 
     print_secrets(payload, first_system)

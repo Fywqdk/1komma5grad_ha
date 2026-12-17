@@ -33,7 +33,7 @@ Pakken her er derlangemarkus' YAML, forbedret:
 - Sensorer bliver *unavailable* når API'et ikke svarer, i stedet for at vise 0 W (som ellers ødelægger statistik)
 - kWh-sensorer til Energi-dashboardet: netmålerens tællerværk (hvis anlægget leverer det) og Riemann-integraler
   af produktion, net og batteri
-- Danske navne
+- Engelske sensornavne (fx *1komma5 Production*), så pakken kan bruges af alle
 
 ## 1. Test login og find dit system-id
 
@@ -82,26 +82,65 @@ udviklerværktøjet (F12) → Network, genindlæs, og find et kald til `https://
 | Entitet | Indhold |
 |---|---|
 | `sensor.1komma5_api_token` | Intern. Tilstand = sekunder til udløb, token i attributter |
-| `sensor.1komma5_produktion` | Solcelleproduktion, W |
-| `sensor.1komma5_husforbrug` | Husets forbrug, W |
-| `sensor.1komma5_direkte_forbrug` | Forbrug direkte fra solceller, W |
-| `sensor.1komma5_net` | Net, W (+ køb / − salg) |
-| `sensor.1komma5_net_kob` / `_net_salg` | Køb og salg delt op, W |
-| `sensor.1komma5_batteri` | Batteri, W (+ opladning / − afladning) |
-| `sensor.1komma5_batteri_opladning` / `_afladning` | Delt op, W |
-| `sensor.1komma5_batteri_ladetilstand` | SoC, % |
-| `sensor.1komma5_selvforsyningsgrad` | % |
-| `sensor.1komma5_net_kobt_energi_maler` / `_net_solgt_energi_maler` | Netmålerens tællerværk, kWh (kun hvis anlægget leverer `gridMeterReadingPositive/Negative`) |
-| `sensor.1komma5_produktion_energi`, `_net_kob_energi`, `_net_salg_energi`, `_batteri_opladning_energi`, `_batteri_afladning_energi` | kWh, beregnet fra W |
+| `sensor.1komma5_production` | Solcelleproduktion, W |
+| `sensor.1komma5_house_consumption` | Husets forbrug, W |
+| `sensor.1komma5_direct_consumption` | Forbrug direkte fra solceller, W |
+| `sensor.1komma5_grid` | Net, W (+ køb / − salg) |
+| `sensor.1komma5_grid_import` / `_grid_export` | Køb og salg delt op, W |
+| `sensor.1komma5_battery` | Batteri, W (+ opladning / − afladning) |
+| `sensor.1komma5_battery_charge` / `_battery_discharge` | Opladning / afladning delt op, W |
+| `sensor.1komma5_battery_state_of_charge` | Ladetilstand (SoC), % |
+| `sensor.1komma5_self_sufficiency` | Selvforsyningsgrad, % |
+| `sensor.1komma5_grid_import_energy_meter` / `_grid_export_energy_meter` | Netmålerens tællerværk, kWh (kun hvis anlægget leverer `gridMeterReadingPositive/Negative`) |
+| `sensor.1komma5_production_energy`, `_grid_import_energy`, `_grid_export_energy`, `_battery_charge_energy`, `_battery_discharge_energy` | kWh, beregnet fra W |
 
 ### Energi-dashboardet
 
-- **Net**: brug målersensorerne (`..._energi_maler`), hvis de har en værdi; ellers `1komma5 Net køb energi` og
-  `1komma5 Net salg energi`.
-- **Solceller**: `1komma5 Produktion energi`.
-- **Batteri**: `1komma5 Batteri opladning energi` (ind) og `1komma5 Batteri afladning energi` (ud).
+- **Net**: brug målersensorerne (`..._energy_meter`), hvis de har en værdi; ellers `1komma5 Grid import energy` og
+  `1komma5 Grid export energy`.
+- **Solceller**: `1komma5 Production energy`.
+- **Batteri**: `1komma5 Battery charge energy` (ind) og `1komma5 Battery discharge energy` (ud).
 
 De beregnede kWh-sensorer tæller kun mens Home Assistant kører, og afviger lidt fra 1KOMMA5°'s egne tal.
+
+## Skift fra den oprindelige pakke (behold din statistik)
+
+Home Assistant gemmer langtidsstatistik under entitets-id'et og sletter den ikke, når en entitet forsvinder. Har du
+brugt den oprindelige `1komma5grad.yaml`, kan du flytte historikken over på de nye sensorer:
+
+1. Fjern den gamle pakke, tilføj `1komma5_gridx.yaml` og genstart.
+2. Slet **ikke** den gamle statistik. Under Udviklerværktøjer → *Statistik* står de gamle sensorer som ikke længere
+   leveret; lad dem være (*Fix issue* → slet fjerner dem for altid).
+3. Giv hver ny sensor den gamle sensors entitets-id: Indstillinger → Enheder og tjenester → Entiteter → vælg
+   sensoren → tandhjulet → *Entitets-ID*. Home Assistant knytter så den gamle statistik til den nye sensor.
+
+| Ny sensor | Gammelt entitets-id den skal have |
+|---|---|
+| `sensor.1komma5_production` | `sensor.1komma5grad_produktion` |
+| `sensor.1komma5_house_consumption` | `sensor.1komma5grad_haushaltsverbauch` |
+| `sensor.1komma5_direct_consumption` | `sensor.1komma5grad_direktverbauch` |
+| `sensor.1komma5_grid` | `sensor.1komma5grad_netz` |
+| `sensor.1komma5_grid_import` | `sensor.1komma5grad_netzbezug` |
+| `sensor.1komma5_grid_export` | `sensor.1komma5grad_netzeinspeisung` |
+| `sensor.1komma5_battery` | `sensor.1komma5grad_batterie` |
+| `sensor.1komma5_battery_discharge` | `sensor.1komma5grad_batterie_entladung` |
+| `sensor.1komma5_battery_charge` | `sensor.1komma5grad_batterie_ladung` |
+| `sensor.1komma5_battery_state_of_charge` | `sensor.1komma5grad_batterie_ladezustand` |
+
+Enheder og fortegn er de samme som i originalen, så historikken fortsætter uden spring.
+
+Vær opmærksom på:
+
+- **Omdøb ikke `sensor.1komma5_api_token`**: live-kaldet læser token fra netop det entitets-id.
+- **Ret `source:` i `1komma5_gridx.yaml`** for de fem energisensorer (afsnit 3 nederst) til de omdøbte id'er, fx
+  `source: sensor.1komma5grad_produktion`. Ellers har de ikke noget at beregne ud fra.
+- Har du selv lavet integral-hjælpere til Energi-dashboardet, har de stadig deres statistik: peg dem på de
+  omdøbte sensorer.
+
+Den detaljerede historik (korttids, 10 dage som standard) kommer ikke tilbage for de dage, sensorerne var væk;
+timestatistikken gør.
+
+Opdaterer du pakken senere, ændres de entitets-id'er, du selv har sat, ikke: de hænger på hver sensors `unique_id`.
 
 ## Hvis noget ikke virker
 

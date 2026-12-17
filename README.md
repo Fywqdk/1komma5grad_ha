@@ -31,9 +31,7 @@ my.1komma5.io are not supported. This package signs in to gridX's own Auth0 tena
 - Self-sufficiency sensor
 - `test_login.py` checks your login and prints your system ID and a live response, no browser developer tools needed
 - Token refreshed every 30 minutes instead of every hour
-
-Sensor names are Danish (e.g. *Produktion*, *Net køb*, *Batteri ladetilstand*). Rename them in the YAML or in the
-Home Assistant UI if you like.
+- English sensor names
 
 ## How it works
 
@@ -75,8 +73,8 @@ Network, reload, and look for a request to `https://api.gridx.de/systems/<system
 
 2. Copy [`1komma5_gridx.yaml`](1komma5_gridx.yaml) to `<config>/packages/1komma5_gridx.yaml`.
 3. Copy the two entries from [`secrets.example.yaml`](secrets.example.yaml) into your `<config>/secrets.yaml` and
-   fill in e-mail, password and system ID. The login payload is one JSON string: if your password contains `"` or
-   `\`, write them as `\"` and `\\`.
+   fill in e-mail, password and system ID, or paste the two lines printed by `test_login.py`. The login payload is
+   one JSON string: if your password contains `"` or `\`, write them as `\"` and `\\`.
 4. Recommended: keep the token out of the database by adding this to `configuration.yaml`:
 
    ```yaml
@@ -93,27 +91,66 @@ Network, reload, and look for a request to `https://api.gridx.de/systems/<system
 | Entity | Content |
 |---|---|
 | `sensor.1komma5_api_token` | Internal. State = seconds until expiry, token in attributes |
-| `sensor.1komma5_produktion` | PV production, W |
-| `sensor.1komma5_husforbrug` | House consumption, W |
-| `sensor.1komma5_direkte_forbrug` | Direct consumption from PV, W |
-| `sensor.1komma5_net` | Grid, W (+ import / − export) |
-| `sensor.1komma5_net_kob` / `sensor.1komma5_net_salg` | Grid import / export, W |
-| `sensor.1komma5_batteri` | Battery, W (+ charging / − discharging) |
-| `sensor.1komma5_batteri_opladning` / `sensor.1komma5_batteri_afladning` | Battery charge / discharge, W |
-| `sensor.1komma5_batteri_ladetilstand` | Battery state of charge, % |
-| `sensor.1komma5_selvforsyningsgrad` | Self-sufficiency, % |
-| `sensor.1komma5_net_kobt_energi_maler` / `sensor.1komma5_net_solgt_energi_maler` | Grid meter readings, kWh (only if your system reports `gridMeterReadingPositive/Negative`) |
-| `sensor.1komma5_produktion_energi`, `..._net_kob_energi`, `..._net_salg_energi`, `..._batteri_opladning_energi`, `..._batteri_afladning_energi` | Energy, kWh, integrated from power |
+| `sensor.1komma5_production` | PV production, W |
+| `sensor.1komma5_house_consumption` | House consumption, W |
+| `sensor.1komma5_direct_consumption` | Direct consumption from PV, W |
+| `sensor.1komma5_grid` | Grid, W (+ import / − export) |
+| `sensor.1komma5_grid_import` / `sensor.1komma5_grid_export` | Grid import / export, W |
+| `sensor.1komma5_battery` | Battery, W (+ charging / − discharging) |
+| `sensor.1komma5_battery_charge` / `sensor.1komma5_battery_discharge` | Battery charge / discharge, W |
+| `sensor.1komma5_battery_state_of_charge` | Battery state of charge, % |
+| `sensor.1komma5_self_sufficiency` | Self-sufficiency, % |
+| `sensor.1komma5_grid_import_energy_meter` / `sensor.1komma5_grid_export_energy_meter` | Grid meter readings, kWh (only if your system reports `gridMeterReadingPositive/Negative`) |
+| `sensor.1komma5_production_energy`, `..._grid_import_energy`, `..._grid_export_energy`, `..._battery_charge_energy`, `..._battery_discharge_energy` | Energy, kWh, integrated from power |
 
 ### Energy dashboard
 
-- **Grid**: the meter sensors (`..._energi_maler`) if they have a value, otherwise *1komma5 Net køb energi* and
-  *1komma5 Net salg energi*
-- **Solar**: *1komma5 Produktion energi*
-- **Battery**: *1komma5 Batteri opladning energi* (in) and *1komma5 Batteri afladning energi* (out)
+- **Grid**: the meter sensors (`..._energy_meter`) if they have a value, otherwise *1komma5 Grid import energy* and
+  *1komma5 Grid export energy*
+- **Solar**: *1komma5 Production energy*
+- **Battery**: *1komma5 Battery charge energy* (in) and *1komma5 Battery discharge energy* (out)
 
 The integrated kWh sensors only count while Home Assistant is running and will differ slightly from 1KOMMA5°'s own
 figures.
+
+## Migrating from the original package (keep your statistics)
+
+Home Assistant keeps long-term statistics under the entity ID, and does not delete them when an entity disappears.
+If you used the original `1komma5grad.yaml`, you can carry its history over to the new sensors:
+
+1. Remove the old package, add `1komma5_gridx.yaml` and restart.
+2. Do **not** delete the old statistics. Under Developer tools → *Statistics* they show up as no longer provided;
+   leave them alone (*Fix issue* → delete removes them for good).
+3. Give each new sensor the entity ID of the old one: Settings → Devices & services → Entities → select the sensor
+   → cog → *Entity ID*. Home Assistant then links the old statistics to the new sensor.
+
+| New sensor | Old entity ID to give it |
+|---|---|
+| `sensor.1komma5_production` | `sensor.1komma5grad_produktion` |
+| `sensor.1komma5_house_consumption` | `sensor.1komma5grad_haushaltsverbauch` |
+| `sensor.1komma5_direct_consumption` | `sensor.1komma5grad_direktverbauch` |
+| `sensor.1komma5_grid` | `sensor.1komma5grad_netz` |
+| `sensor.1komma5_grid_import` | `sensor.1komma5grad_netzbezug` |
+| `sensor.1komma5_grid_export` | `sensor.1komma5grad_netzeinspeisung` |
+| `sensor.1komma5_battery` | `sensor.1komma5grad_batterie` |
+| `sensor.1komma5_battery_discharge` | `sensor.1komma5grad_batterie_entladung` |
+| `sensor.1komma5_battery_charge` | `sensor.1komma5grad_batterie_ladung` |
+| `sensor.1komma5_battery_state_of_charge` | `sensor.1komma5grad_batterie_ladezustand` |
+
+Units and signs are the same as in the original, so the history continues seamlessly.
+
+Things to watch:
+
+- **Do not rename `sensor.1komma5_api_token`**: the live request reads the token from that entity ID.
+- **Update `source:` in `1komma5_gridx.yaml`** for the five energy sensors (section 3 at the bottom) to the
+  renamed entity IDs, e.g. `source: sensor.1komma5grad_produktion`. Otherwise they have nothing to integrate.
+- If you made your own integral helpers for the Energy dashboard, they still have their statistics: point them at
+  the renamed sensors.
+
+The detailed state history (short-term, 10 days by default) is not recovered for the days without the sensors;
+the hourly long-term statistics are.
+
+Updating this package later does not change entity IDs you have set: they are tied to each sensor's `unique_id`.
 
 ## Troubleshooting
 
