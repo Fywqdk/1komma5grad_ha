@@ -44,7 +44,7 @@ python3 test_login.py din@email.dk
 ```
 
 Scriptet spørger om adgangskoden, logger ind, viser dit **system-id** og udskriver et live-svar, så du kan se
-hvilke felter dit anlæg leverer. Intet gemmes.
+hvilke felter dit anlæg leverer. Til sidst udskriver det de to færdige linjer til `secrets.yaml`. Intet gemmes.
 
 - *Login fejlede (HTTP 403, "Wrong email or password")*: forkert login, eller kontoen ligger ikke i 1KOMMA5°'s
   gridX-realm. Prøv at logge ind på my.1komma5.io med samme oplysninger.
@@ -108,7 +108,12 @@ De beregnede kWh-sensorer tæller kun mens Home Assistant kører, og afviger lid
 - Fortegn: tjek i live-svaret fra `test_login.py`. Hvis `battery.power` er positiv når batteriet *lader*,
   så byt om på fortegnene i de tre batterisensorer. Hvis `grid` er et objekt og ikke et tal, er dit anlæg på en
   nyere API-version; send mig live-svaret (uden system-id), så tilpasser vi skabelonerne.
-- Hvis `sensor.1komma5_api_token` er *unknown*: login fejler. Se loggen (Indstillinger → System → Logs, søg
+- **`REST request to https://gridx.eu.auth0.com/oauth/token returned status 400 with text/html`**: login-payload'en
+  i `secrets.yaml` er ikke gyldig JSON, så login-serveren kan ikke læse den. Typisk et `"` eller `\` i
+  adgangskoden, eller "krøllede" anførselstegn fra kopiering. Kør `test_login.py`: efter et vellykket login
+  udskriver den begge linjer til `secrets.yaml` med korrekt escaping. Erstat de gamle linjer og genstart.
+  (Forkert e-mail eller adgangskode giver i stedet HTTP 403 med JSON.)
+- Hvis `sensor.1komma5_api_token` er *unavailable*: login fejler. Se loggen (Indstillinger → System → Logs, søg
   efter `rest`).
 - Det er et uofficielt API. 1KOMMA5° kan lukke det, særligt når din konto bliver flyttet til den nye platform.
   Så skifter du til BirknerAlex' eller mrebbert's integration.

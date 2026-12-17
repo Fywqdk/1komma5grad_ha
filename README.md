@@ -55,7 +55,8 @@ python3 test_login.py you@example.com
 ```
 
 It asks for your password (not echoed, not stored), signs in, lists your **system ID(s)** and prints a live
-response so you can see which fields your system reports.
+response so you can see which fields your system reports. Finally it prints the two ready-made `secrets.yaml`
+lines.
 
 If `/systems` returns 401 with `id_token` but 200 with `access_token`, change `id_token` to `access_token` in the
 `Authorization` header in `1komma5_gridx.yaml`.
@@ -116,7 +117,12 @@ figures.
 
 ## Troubleshooting
 
-- **`sensor.1komma5_api_token` is *unknown***: login fails. Run `test_login.py`, and check Settings → System →
+- **`REST request to https://gridx.eu.auth0.com/oauth/token returned status 400 with text/html`**: the login
+  payload in `secrets.yaml` is not valid JSON, so the login server cannot read it. Usually a `"` or `\` in the
+  password, or curly quotes from copy/paste. Run `test_login.py`: after a successful login it prints both
+  `secrets.yaml` lines with the escaping done; paste them in place of the old ones and restart.
+  (Wrong e-mail or password gives HTTP 403 with a JSON body instead.)
+- **`sensor.1komma5_api_token` is *unavailable***: login fails. Run `test_login.py`, and check Settings → System →
   Logs for `rest`.
 - **Signs look wrong**: compare with the live response from `test_login.py`. If `battery.power` is positive while
   the battery is *charging*, swap the signs in the three battery sensors.
